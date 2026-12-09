@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Favoritas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app"><header class="topbar"><a class="back" href="panel.html" aria-label="Volver">&larr;</a><h2>Mis favoritas</h2></header><div class="content" id="c"><div class="skeleton"></div></div></main>
+<script src="app.js"></script>
+<script>
+
+MC.proteger('Usuario');
+document.querySelector('.app').insertAdjacentHTML('beforeend', MC.nav('Favoritas'));
+MC.api('/api/favoritas').then(fs => c.innerHTML = fs.length
+  ? fs.map(r => MC.tarjetaRuta(r, r.avisos ? `<span class="badge badge-accent">${r.avisos} aviso</span>` : '<span class="badge badge-success">Sin cambios</span>')).join('')
+  : `<div class="card empty"><div class="ico">${MC.icon.star.replace('<svg', '<svg width="26" height="26"')}</div><h2>Aún no tienes favoritas</h2><p class="muted">Guarda las rutas que usas siempre para verlas aquí y enterarte de sus cambios.</p><a class="btn btn-primary" href="panel.html">Buscar una ruta</a></div>`);
+</script>
+</body>
+</html>

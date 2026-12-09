@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Inicio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app"><div class="content">
+<div class="row-between"><div><p class="muted" id="saludo"></p><h1 id="hola"></h1></div><button class="link-btn" onclick="MC.salir()">Salir</button></div>
+<div id="aviso"></div>
+<form class="card" id="f" style="display:flex;flex-direction:column;gap:12px" novalidate>
+<h2>¿A dónde vas hoy?</h2>
+<div class="field"><label for="barrio">Barrio de origen</label><input class="input" id="barrio" list="barrios" placeholder="Ej. Suba" autocomplete="off" aria-describedby="e-barrio"><datalist id="barrios"></datalist><span class="help-error" id="e-barrio" hidden>Escribe el barrio desde donde sales.</span></div>
+<div class="field"><label for="sede">Sede de destino</label><select class="input" id="sede"><option>Sede principal</option></select></div>
+<div class="field"><label for="hora">Hora de llegada</label><input class="input" id="hora" type="time" value="07:00" required></div>
+<button class="btn btn-primary btn-block" type="submit">Buscar rutas</button>
+</form>
+<div class="row-between"><h2>Mis favoritas</h2><a href="favoritas.html" class="muted">Ver todas</a></div>
+<div id="favs" style="display:flex;flex-direction:column;gap:12px"><div class="skeleton"></div></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+
+const u = MC.proteger('Usuario');
+document.querySelector('.app').insertAdjacentHTML('beforeend', MC.nav('Buscar'));
+const h = new Date().getHours();
+saludo.textContent = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+hola.textContent = 'Hola, ' + u.nombre.split(' ')[0];
+const ult = JSON.parse(localStorage.getItem('mc_ultima') || 'null'); if (ult) { barrio.value = ult.barrio; hora.value = ult.hora; }
+MC.api('/api/barrios').then(bs => barrios.innerHTML = bs.map(b => `<option value="${MC.esc(b)}">`).join(''));
+MC.api('/api/avisos').then(av => { const a = av.find(x => x.mia); if (a) aviso.innerHTML = `<a class="notice" role="status" href="detalle.html?id=${a.ruta_id}" style="display:block;color:inherit"><b>Aviso en ${MC.esc(a.ruta)}</b>${MC.esc(a.mensaje)}</a>`; });
+MC.api('/api/favoritas').then(fs => favs.innerHTML = fs.length ? fs.slice(0, 2).map(r => MC.tarjetaRuta(r, r.avisos ? `<span class="badge badge-accent">${r.avisos} aviso</span>` : '<span class="badge badge-success">Sin cambios</span>')).join('') : '<p class="muted">Aún no tienes rutas guardadas. Busca una y toca "Guardar en favoritas".</p>');
+f.onsubmit = (e) => {
+  e.preventDefault();
+  if (!barrio.value.trim()) { barrio.classList.add('error'); document.getElementById('e-barrio').hidden = false; barrio.focus(); return; }
+  localStorage.setItem('mc_ultima', JSON.stringify({ barrio: barrio.value.trim(), hora: hora.value }));
+  location.href = `resultados.html?barrio=${encodeURIComponent(barrio.value.trim())}&hora=${hora.value}`;
+};
+barrio.oninput = () => { barrio.classList.remove('error'); document.getElementById('e-barrio').hidden = true; };
+</script>
+</body>
+</html>

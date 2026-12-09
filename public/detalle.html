@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Detalle de ruta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app"><header class="topbar"><a class="back" href="javascript:history.length>1?history.back():location.href='panel.html'" aria-label="Volver">&larr;</a><h2 id="titulo">Ruta</h2></header><div class="content" id="c">
+<div class="skeleton"></div><div class="skeleton" style="height:200px"></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+
+MC.proteger('Usuario');
+document.querySelector('.app').insertAdjacentHTML('beforeend', MC.nav('Buscar'));
+const p = new URLSearchParams(location.search);
+let ruta;
+function pintar() {
+  const salida = p.get('salida') && ruta.horarios.includes(p.get('salida')) ? p.get('salida') : ruta.horarios[0];
+  titulo.textContent = ruta.nombre; document.title = 'MoviCampus · ' + ruta.nombre;
+  c.innerHTML = `
+  ${ruta.avisos.map(a => `<div class="notice" role="status"><b>${MC.esc(a.titulo)}</b>${MC.esc(a.mensaje)}</div>`).join('')}
+  <div class="stats"><div class="stat"><b>${ruta.duracion} min</b><span>Duración</span></div><div class="stat"><b>${MC.hora12(salida).replace(' a. m.', '').replace(' p. m.', '')}</b><span>Salida</span></div><div class="stat"><b>${MC.pesos(ruta.costo)}</b><span>Costo aprox.</span></div></div>
+  <div class="card"><h2 style="margin-bottom:12px">Paradas · salida ${MC.hora12(salida)}</h2><ol class="timeline">
+  ${ruta.paradas.map(x => `<li>${MC.esc(x.nombre)}<span class="t">${MC.hora12(MC.sumar(salida, x.minuto))}</span></li>`).join('')}</ol></div>
+  <div class="card"><h3>Todos los horarios de salida</h3><p class="muted" style="margin-top:4px">${ruta.horarios.map(MC.hora12).join(' · ')}</p></div>
+  <p class="muted">${MC.esc(ruta.tipo)} · ${ruta.trasbordos ? ruta.trasbordos + ' trasbordo' : 'Directo'} · Actualizada el ${MC.fecha(ruta.actualizada)}</p>
+  <button class="btn ${ruta.favorita ? 'btn-secondary' : 'btn-accent'} btn-block" id="fav" aria-pressed="${ruta.favorita}">${MC.icon.star.replace('<svg', '<svg width="18" height="18"')} ${ruta.favorita ? 'Quitar de favoritas' : 'Guardar en favoritas'}</button>`;
+  fav.onclick = async () => {
+    await MC.api('/api/favoritas/' + ruta.id, { method: ruta.favorita ? 'DELETE' : 'POST' });
+    ruta.favorita = !ruta.favorita; MC.toast(ruta.favorita ? 'Ruta guardada en favoritas' : 'Ruta quitada de favoritas'); pintar();
+  };
+}
+MC.api('/api/rutas/' + p.get('id')).then(r => { ruta = r; pintar(); }).catch(e => c.innerHTML = `<div class="form-error">${MC.esc(e.message)}</div>`);
+</script>
+</body>
+</html>

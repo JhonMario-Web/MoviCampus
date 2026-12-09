@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Avisos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app"><header class="topbar"><a class="back" href="panel.html" aria-label="Volver">&larr;</a><h2>Avisos</h2></header><div class="content" id="c"><div class="skeleton"></div></div></main>
+<script src="app.js"></script>
+<script>
+
+MC.proteger('Usuario');
+document.querySelector('.app').insertAdjacentHTML('beforeend', MC.nav('Avisos'));
+MC.api('/api/avisos').then(av => c.innerHTML = av.length
+  ? av.map(a => `<a class="notice" href="${a.ruta_id ? 'detalle.html?id=' + a.ruta_id : '#'}" style="display:block;color:inherit;${a.mia ? '' : 'border-color:var(--primary);background:var(--primary-50)'}"><b>${a.ruta ? MC.esc(a.ruta) + ' · ' : ''}${MC.esc(a.titulo)}</b>${MC.esc(a.mensaje)}<br><span class="muted">${a.mia ? 'En una de tus favoritas · ' : ''}Vigente hasta el ${MC.fecha(a.vigente_hasta)}</span></a>`).join('')
+  : '<div class="card empty"><h2>Sin avisos por ahora</h2><p class="muted">Cuando una ruta cambie, te lo contamos aquí.</p></div>');
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Reportes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="admin"><div id="side"></div><main class="main">
+<div class="main-head"><div><h1>Reportes</h1><p class="muted">Datos reales registrados por el sistema</p></div></div>
+<div class="kpis" id="k"></div>
+<div class="grid-2"><div class="card"><h2>Rutas más consultadas</h2><div id="tr"></div></div><div class="card"><h2>Barrios más buscados</h2><div id="tbz"></div></div></div>
+</main></div>
+<script src="app.js"></script>
+<script>
+
+MC.proteger('Admin'); side.outerHTML = MC.sidebar('p');
+const barras = (arr, key, color) => { const mx = Math.max(1, ...arr.map(x => x.n)); return arr.map(x => `<div class="bar-row"><span>${MC.esc(x[key])}</span><div class="bar-track"><div class="bar" style="width:${x.n / mx * 100}%;${color ? 'background:' + color : ''}"></div></div><b>${x.n}</b></div>`).join('') || '<p class="muted" style="margin-top:12px">Aún no hay datos.</p>'; };
+MC.api('/api/admin/reportes').then(r => {
+  k.innerHTML = [[r.busquedas, 'Búsquedas'], [r.sinResultados, 'Búsquedas sin resultado'], [r.rutasActivas, 'Rutas activas'], [r.usuarios, 'Usuarios registrados']].map(([v, l]) => `<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  tr.innerHTML = barras(r.topRutas, 'nombre'); tbz.innerHTML = barras(r.topBarrios, 'barrio', 'var(--accent)');
+});
+</script>
+</body>
+</html>

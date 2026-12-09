@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Resultados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app"><header class="topbar"><a class="back" href="panel.html" aria-label="Volver">&larr;</a><h2>Resultados</h2></header><div class="content">
+<p class="muted" id="resumen" aria-live="polite"></p>
+<div id="lista" style="display:flex;flex-direction:column;gap:12px"><div class="skeleton"></div><div class="skeleton"></div></div>
+</div></main>
+<script src="app.js"></script>
+<script>
+
+MC.proteger('Usuario');
+document.querySelector('.app').insertAdjacentHTML('beforeend', MC.nav('Buscar'));
+const p = new URLSearchParams(location.search), barrio = p.get('barrio') || '', hora = p.get('hora') || '07:00';
+resumen.innerHTML = `Desde <b>${MC.esc(barrio)}</b> · llegar a las <b>${MC.hora12(hora)}</b>`;
+MC.api(`/api/rutas?barrio=${encodeURIComponent(barrio)}&hora=${hora}`).then(r => {
+  if (r.opciones.length) {
+    resumen.innerHTML += ` · ${r.opciones.length} ${r.opciones.length === 1 ? 'opción' : 'opciones'}`;
+    lista.innerHTML = r.opciones.map(o => MC.tarjetaRuta(o, o.recomendada ? '<span class="badge badge-accent">Recomendada</span>' : `<span class="badge badge-muted">${o.trasbordos ? o.trasbordos + ' trasbordo' : 'Directo'}</span>`).replace('</div></a>', `<span>Llegas ${MC.hora12(o.llegada)}</span></div></a>`)).join('')
+      + '<p class="muted" style="text-align:center">La recomendada es la que te deja salir más tarde y aun así llegar a tiempo.</p>';
+  } else {
+    const s = r.sugerencia;
+    let acc = '';
+    if (s && s.tipo === 'hora') acc = `<p>La primera ruta desde ${MC.esc(barrio)} llega a las <b>${MC.hora12(s.hora)}</b></p><a class="btn btn-primary" href="resultados.html?barrio=${encodeURIComponent(barrio)}&hora=${s.hora}">Buscar llegando a las ${MC.hora12(s.hora)}</a>`;
+    else if (s) acc = `<p>Prueba con uno de los barrios que sí tienen rutas:</p><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${s.barrios.map(b => `<a class="chip" href="resultados.html?barrio=${encodeURIComponent(b)}&hora=${hora}">${MC.esc(b)}</a>`).join('')}</div>`;
+    lista.innerHTML = `<div class="card empty"><div class="ico">?</div><h2>${s && s.tipo === 'barrio' ? 'No hay rutas desde ese barrio' : 'No hay rutas para esa hora'}</h2>${acc}</div>`;
+  }
+}).catch(e => lista.innerHTML = `<div class="form-error">${MC.esc(e.message)}</div>`);
+</script>
+</body>
+</html>

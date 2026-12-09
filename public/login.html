@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Iniciar sesión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app"><div class="content">
+<div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21v-4M16 21v-4"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg></div><div class="brand-name">Movi<span>Campus</span></div></div>
+<p class="muted" style="text-align:center">Rutas y horarios para llegar a tiempo a la U</p>
+<form class="card" id="f" style="display:flex;flex-direction:column;gap:14px" novalidate>
+<div class="form-error" id="err" hidden></div>
+<div class="field"><label for="correo">Correo institucional</label><input class="input" id="correo" type="email" placeholder="nombre@ibero.edu.co" autocomplete="username" required></div>
+<div class="field"><label for="clave">Contraseña</label><input class="input" id="clave" type="password" placeholder="••••••••" autocomplete="current-password" required></div>
+<button class="btn btn-primary btn-block" type="submit">Ingresar</button>
+</form>
+<p style="text-align:center;font-size:14px">¿No tienes cuenta? <a href="registro.html"><b>Regístrate</b></a></p>
+</div></main>
+<script src="app.js"></script>
+<script>
+
+if (MC.token() && MC.usuario()) location.href = MC.usuario().rol === 'Admin' ? 'admin-rutas.html' : 'panel.html';
+const p = new URLSearchParams(location.search); if (p.get('correo')) correo.value = p.get('correo');
+f.onsubmit = async (e) => {
+  e.preventDefault(); err.hidden = true;
+  if (!correo.value || !clave.value) { err.textContent = 'Escribe tu correo y tu contraseña.'; err.hidden = false; return; }
+  try {
+    const r = await MC.api('/api/login', { method: 'POST', body: { correo: correo.value, clave: clave.value } });
+    localStorage.setItem('mc_token', r.token); localStorage.setItem('mc_usuario', JSON.stringify(r.usuario));
+    location.href = r.usuario.rol === 'Admin' ? 'admin-rutas.html' : 'panel.html';
+  } catch (x) { err.textContent = x.message; err.hidden = false; }
+};
+</script>
+</body>
+</html>

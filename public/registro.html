@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Registro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app"><header class="topbar"><a class="back" href="login.html" aria-label="Volver">&larr;</a><h2>Crear cuenta</h2></header><div class="content">
+<p class="muted">Usa tu correo de la universidad. Solo te toma un minuto.</p>
+<form class="card" id="f" style="display:flex;flex-direction:column;gap:14px" novalidate>
+<div class="form-error" id="err" hidden></div>
+<div class="field"><label for="nombre">Nombre completo</label><input class="input" id="nombre" autocomplete="name"></div>
+<div class="field"><label for="correo">Correo institucional</label><input class="input" id="correo" type="email" placeholder="nombre@ibero.edu.co" aria-describedby="e-correo"><span class="help-error" id="e-correo" hidden></span></div>
+<div class="field"><label for="rol">Soy</label><select class="input" id="rol"><option>Estudiante</option><option>Docente</option><option>Administrativo</option></select></div>
+<div class="field"><label for="clave">Contraseña</label><input class="input" id="clave" type="password" placeholder="Mínimo 8 caracteres" aria-describedby="e-clave"><span class="help-error" id="e-clave" hidden></span></div>
+<button class="btn btn-primary btn-block" type="submit">Crear cuenta</button>
+</form>
+<p style="text-align:center;font-size:14px">¿Ya tienes cuenta? <a href="login.html"><b>Inicia sesión</b></a></p>
+</div></main>
+<script src="app.js"></script>
+<script>
+
+const marcar = (campo, msg) => { const i = document.getElementById(campo), e = document.getElementById('e-' + campo); i.classList.add('error'); e.textContent = msg; e.hidden = false; };
+const limpiar = () => { document.querySelectorAll('.input').forEach(i => i.classList.remove('error')); document.querySelectorAll('.help-error').forEach(e => e.hidden = true); err.hidden = true; };
+correo.onblur = () => { if (correo.value && !correo.value.toLowerCase().endsWith('@ibero.edu.co')) marcar('correo', 'Debe ser un correo @ibero.edu.co'); };
+correo.oninput = () => { correo.classList.remove('error'); document.getElementById('e-correo').hidden = true; };
+f.onsubmit = async (e) => {
+  e.preventDefault(); limpiar();
+  try {
+    await MC.api('/api/registro', { method: 'POST', body: { nombre: nombre.value, correo: correo.value, rol: rol.value, clave: clave.value } });
+    location.href = 'login.html?correo=' + encodeURIComponent(correo.value);
+  } catch (x) { if (x.campo) marcar(x.campo, x.message); else { err.textContent = x.message; err.hidden = false; } }
+};
+</script>
+</body>
+</html>

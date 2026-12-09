@@ -1,0 +1,12 @@
+{
+  "name": "movicampus",
+  "version": "1.0.0",
+  "description": "MVP de MoviCampus: consulta de rutas y horarios para la comunidad universitaria",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "license": "MIT"
+}

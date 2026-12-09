@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Avisos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="admin"><div id="side"></div><main class="main">
+<div class="main-head"><div><h1>Avisos</h1><p class="muted">Los avisos de una ruta aparecen arriba para quien la tiene en favoritas.</p></div></div>
+<div class="grid-2">
+<form class="card" id="f" style="display:flex;flex-direction:column;gap:12px" novalidate><h2>Publicar aviso</h2><div class="form-error" id="err" hidden></div>
+<div class="field"><label for="ruta">Ruta afectada</label><select class="input" id="ruta"><option value="">General (todas)</option></select></div>
+<div class="field"><label for="titulo">Título</label><input class="input" id="titulo" placeholder="Cambio de horario"></div>
+<div class="field"><label for="mensaje">Mensaje</label><textarea class="input" id="mensaje" rows="3"></textarea></div>
+<div class="field"><label for="hasta">Vigente hasta</label><input class="input" id="hasta" type="date"></div>
+<button class="btn btn-primary" type="submit">Publicar aviso</button></form>
+<div class="card"><h2>Avisos vigentes</h2><div id="lista" style="display:flex;flex-direction:column;gap:10px;margin-top:12px"></div></div>
+</div></main></div>
+<script src="app.js"></script>
+<script>
+
+MC.proteger('Admin'); side.outerHTML = MC.sidebar('a');
+const d = new Date(Date.now() + 7 * 864e5); hasta.value = d.toISOString().slice(0, 10);
+MC.api('/api/admin/rutas').then(rs => ruta.innerHTML += rs.filter(r => r.estado === 'Activa').map(r => `<option value="${r.id}">${MC.esc(r.nombre)}</option>`).join(''));
+const cargar = () => MC.api('/api/avisos').then(av => lista.innerHTML = av.map(a => `<div class="notice"><b>${a.ruta ? MC.esc(a.ruta) + ' · ' : ''}${MC.esc(a.titulo)}</b>${MC.esc(a.mensaje)}<br><span class="muted">Hasta el ${MC.fecha(a.vigente_hasta)}</span></div>`).join('') || '<p class="muted">No hay avisos vigentes.</p>');
+f.onsubmit = async (e) => {
+  e.preventDefault(); err.hidden = true;
+  try { await MC.api('/api/admin/avisos', { method: 'POST', body: { ruta_id: ruta.value ? Number(ruta.value) : null, titulo: titulo.value, mensaje: mensaje.value, vigente_hasta: hasta.value } });
+    MC.toast('Aviso publicado'); titulo.value = mensaje.value = ''; cargar();
+  } catch (x) { err.textContent = x.message; err.hidden = false; }
+};
+cargar();
+</script>
+</body>
+</html>

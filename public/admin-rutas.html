@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoviCampus · Gestión de rutas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="admin"><div id="side"></div><main class="main">
+<div class="main-head"><div><h1>Rutas y horarios</h1><p class="muted">Lo que publiques aquí es lo que ve la comunidad.</p></div><button class="btn btn-primary" id="nueva">+ Nueva ruta</button></div>
+<div class="toolbar"><label class="sr-only" for="q">Buscar ruta</label><input class="input" id="q" placeholder="Buscar ruta o barrio"><label class="sr-only" for="fe">Estado</label><select class="input" id="fe" style="width:180px"><option value="">Todos los estados</option><option>Activa</option><option>Inactiva</option></select></div>
+<div class="table-wrap"><table class="data"><thead><tr><th>Ruta</th><th>Tipo</th><th>Barrio</th><th>Horarios</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="tb"></tbody></table></div>
+</main></div>
+<div class="modal-bg" id="mb" role="dialog" aria-modal="true" aria-labelledby="mt"><form class="modal" id="f" novalidate>
+<h2 id="mt">Nueva ruta</h2><div class="form-error" id="err" hidden></div>
+<div class="grid-form">
+<div class="field full"><label for="nombre">Nombre</label><input class="input" id="nombre" placeholder="Ruta U Norte"></div>
+<div class="field"><label for="tipo">Tipo</label><select class="input" id="tipo"><option>Ruta U</option><option>Bus</option><option>TransMilenio</option></select></div>
+<div class="field"><label for="barrio">Barrio de origen</label><input class="input" id="barrio" placeholder="Suba"></div>
+<div class="field"><label for="duracion">Duración (min)</label><input class="input" id="duracion" type="number" min="1"></div>
+<div class="field"><label for="costo">Costo aprox. ($)</label><input class="input" id="costo" type="number" min="0" value="0"></div>
+<div class="field full"><label for="horarios">Horarios de salida (separados por coma)</label><input class="input" id="horarios" placeholder="06:20, 06:50, 18:15"></div>
+<div class="field full"><label for="paradas">Paradas (una por línea, en orden)</label><textarea class="input" id="paradas" rows="4" placeholder="Portal Suba&#10;Calle 100 con 15&#10;Sede principal"></textarea></div>
+</div>
+<div class="row-between" style="justify-content:flex-end"><button type="button" class="btn btn-ghost" id="cancelar">Cancelar</button><button class="btn btn-primary" type="submit">Guardar ruta</button></div>
+</form></div>
+<script src="app.js"></script>
+<script>
+
+MC.proteger('Admin'); side.outerHTML = MC.sidebar('r');
+let rutas = [], editando = null;
+async function cargar() { rutas = await MC.api('/api/admin/rutas'); pintar(); }
+function pintar() {
+  const t = q.value.toLowerCase(), e = fe.value;
+  const vis = rutas.filter(r => (!t || (r.nombre + r.barrio).toLowerCase().includes(t)) && (!e || r.estado === e));
+  tb.innerHTML = vis.map(r => `<tr><td><b>${MC.esc(r.nombre)}</b></td><td>${MC.esc(r.tipo)}</td><td>${MC.esc(r.barrio)}</td><td>${r.n_horarios}</td>
+    <td><span class="badge ${r.estado === 'Activa' ? 'badge-success' : 'badge-muted'}">${r.estado}</span></td>
+    <td class="actions"><button class="btn btn-secondary btn-sm" onclick="editar(${r.id})">Editar</button><button class="btn btn-ghost btn-sm" onclick="estado(${r.id})">${r.estado === 'Activa' ? 'Desactivar' : 'Activar'}</button></td></tr>`).join('')
+    || '<tr><td colspan="6" class="muted">No hay rutas con ese filtro.</td></tr>';
+}
+q.oninput = pintar; fe.onchange = pintar;
+async function estado(id) { const r = await MC.api(`/api/admin/rutas/${id}/estado`, { method: 'PATCH' }); MC.toast('Ruta ' + r.estado.toLowerCase()); cargar(); }
+function abrir(r) {
+  editando = r ? r.id : null; err.hidden = true; mt.textContent = r ? 'Editar ruta' : 'Nueva ruta';
+  nombre.value = r ? r.nombre : ''; tipo.value = r ? r.tipo : 'Ruta U'; barrio.value = r ? r.barrio : ''; duracion.value = r ? r.duracion : ''; costo.value = r ? r.costo : 0;
+  horarios.value = r ? r.horarios.join(', ') : ''; paradas.value = r ? r.paradas.map(p => p.nombre).join('\n') : '';
+  mb.classList.add('open'); nombre.focus();
+}
+async function editar(id) { abrir(await MC.api('/api/rutas/' + id)); }
+nueva.onclick = () => abrir(null); cancelar.onclick = () => mb.classList.remove('open');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') mb.classList.remove('open'); });
+f.onsubmit = async (e) => {
+  e.preventDefault(); err.hidden = true;
+  const body = { nombre: nombre.value, tipo: tipo.value, barrio: barrio.value, duracion: duracion.value, costo: costo.value,
+    horarios: horarios.value.split(',').map(h => h.trim()).filter(Boolean).map(h => h.length === 4 ? '0' + h : h),
+    paradas: paradas.value.split('\n').map(p => p.trim()).filter(Boolean) };
+  try {
+    await MC.api(editando ? '/api/admin/rutas/' + editando : '/api/admin/rutas', { method: editando ? 'PUT' : 'POST', body });
+    mb.classList.remove('open'); MC.toast(editando ? 'Ruta actualizada' : 'Ruta creada'); cargar();
+  } catch (x) { err.textContent = x.message; err.hidden = false; }
+};
+cargar();
+</script>
+</body>
+</html>
